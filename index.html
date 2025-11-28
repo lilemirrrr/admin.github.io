@@ -1,0 +1,319 @@
+
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>emir2MİNN</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="maintenance-banner" id="maintenanceBanner" role="status" aria-live="polite">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <div style="font-weight:900; font-size:1.1rem;">SUNUCU BAKIM MODU</div>
+      <div style="flex:1;">
+        <div class="maintenance-reason" id="maintenanceReasonText"></div>
+        <div class="maintenance-sub" id="maintenanceSinceText"></div>
+      </div>
+      <div>
+        <button id="closeMaintBannerBtn" style="padding:8px 10px; border-radius:8px; background:rgba(0,0,0,0.06); border:1px solid rgba(255,255,255,0.06); color:var(--text-high);">Gizle</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="announcement-banner" id="announcementBanner" role="region" aria-live="polite">
+    <div style="display:flex; align-items:center; gap:12px; width:100%;">
+      <div style="flex:1;">
+        <div class="announcement-title" id="announcementTitleText"></div>
+        <div class="announcement-msg" id="announcementMsgText"></div>
+      </div>
+      <div>
+        <button id="closeAnnouncementBtn" style="padding:8px 10px; border-radius:8px; background:rgba(0,0,0,0.06); border:1px solid rgba(255,255,255,0.06); color:var(--text-high);">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen animated announcement overlay (managed by JS) -->
+  <div id="announceAnimContainer" aria-hidden="true"></div>
+
+  <!-- Ban overlay container (filled dynamically) -->
+  <div id="banOverlay" aria-hidden="true" style="display:none;"></div>
+
+  <div class="page">
+
+    <!-- admin panel link (sabit, üst köşe) -->
+    <a href="jadminpanel.html" id="adminLoginLink" class="admin-link">YÖNETİCİ PANELİ</a>
+
+    <header class="header">
+      <h1 class="logo">Premium Yönetim Paneli <span style="font-weight: 300; color: var(--text-muted); font-size: 0.8em;">V9.4</span></h1>
+      <p class="subtitle">Kullanıcı Kayıt, Tıklama Bazlı Kazanım ve Yönetim Sistemi</p>
+    </header>
+
+    <div id="appView">
+      <div id="mainContent" style="display: none;">
+
+        <div class="left-panel">
+
+          <div class="card profile sticky-card" role="main">
+            <section class="profile" aria-labelledby="profile-heading" style="display:flex; gap:12px; align-items:center;">
+              <div class="avatar" id="avatar" aria-hidden="true">US</div>
+              <div class="info" style="flex:1">
+                <h2 class="name" id="displayName">Kullanıcı Adı 
+                  <span id="profilePremiumBadge" style="margin-left:8px; display:none;" class="badge premium-badge">PREMIUM</span>
+                  <span id="levelBadge" style="margin-left:8px; display:inline-block; padding:4px 8px; border-radius:8px; font-weight:800; font-size:0.82rem; background:#cd7f32; color:#021122;">BRONZ</span>
+                </h2>
+                <p class="desc" id="statusDesc">Giriş Başarılı. Yeni bir tıklama yapmaya hazırsınız.</p>
+                <div style="margin-top:8px;">
+                  <span id="streakBadge" class="badge" style="display:none; background: linear-gradient(90deg,#ff9a00,#ffd400); color:#021122; font-weight:700;"></span>
+                </div>
+                <div id="activeCouponArea" style="margin-top:8px;"></div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-end;">
+                <button id="profileEditBtn" style="padding:8px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--border-soft); color:var(--text-high);">Profil Düzenle</button>
+              </div>
+            </section>
+          </div>
+
+          <div class="card earnings">
+            <p style="color: var(--accent-primary); font-weight: 600; font-size: 1.02rem; margin-bottom: 12px;">Mevcut İstatistikler: <span class="badge" id="limitBadge">Günlük Limit: 100 tıklama / $20</span></p>
+            <div class="meter" aria-hidden="false">
+              <div class="value" title="Tıklama sayısı">
+                <div class="value-group">
+                    <div class="clicks" id="clickCount">0</div>
+                    <div class="label">Toplam Tıklama</div>
+                </div>
+              </div>
+              <div class="value" title="Kazanılan tutar">
+                <div class="value-group">
+                    <div class="money" id="moneyEarned">$0.00</div>
+                    <div class="label">Kazanılan Bakiye</div>
+                </div>
+              </div>
+
+              <div class="progressRow">
+                <div class="progressLabel"><span>Günlük Tıklama</span><span id="clickRemainText">0/0</span></div>
+                <div class="progress"><div id="clickFill" class="fill"></div></div>
+
+                <div class="progressLabel"><span>Günlük Kazanç</span><span id="earnRemainText">$0.00</span></div>
+                <div class="progress"><div id="earnFill" class="fill"></div></div>
+              </div>
+
+            </div>
+            <div style="display:flex; gap:10px; justify-content:center; margin-top:8px;">
+              <button id="logoutBtn" class="logout-btn" style="padding:10px 14px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-soft); color:var(--text-high);">Çıkış Yap (<span id="logoutUsername"></span>)</button>
+            </div>
+            <p class="hint" style="margin-top: 12px; font-size: 0.8rem; color: var(--text-muted); text-align: center;">Veriler bulutta saklanır (Firebase).</p>
+          </div>
+
+          <!-- Chat Section -->
+          <div class="card chat-section" id="publicChatCard">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3 style="margin:0">Canlı Chat</h3>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button id="emojiBtn" title="Emoji Ekle" style="padding:6px; border-radius:8px; background:transparent; border:1px solid rgba(255,255,255,0.04); cursor:pointer;">😊</button>
+                <button id="chatClose" style="background:transparent;border:none;color:var(--text-muted);cursor:pointer;font-size:1.1rem;padding:6px 8px;">✕</button>
+              </div>
+            </div>
+
+            <div id="chatMessages" class="chat-messages" style="height: 200px; overflow-y: auto; background: rgba(255,255,255,0.05); border-radius: 8px; padding: 8px;"></div>
+
+            <div id="emojiPicker" style="display:none; padding:8px; background:var(--bg-card); border-radius:8px; margin-top:8px;">
+              <!-- simple emoji list -->
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button data-emoji="😀" style="padding:6px; border-radius:6px;">😀</button>
+                <button data-emoji="😁" style="padding:6px; border-radius:6px;">😁</button>
+                <button data-emoji="😂" style="padding:6px; border-radius:6px;">😂</button>
+                <button data-emoji="😍" style="padding:6px; border-radius:6px;">😍</button>
+                <button data-emoji="😎" style="padding:6px; border-radius:6px;">😎</button>
+                <button data-emoji="😅" style="padding:6px; border-radius:6px;">😅</button>
+                <button data-emoji="🔥" style="padding:6px; border-radius:6px;">🔥</button>
+                <button data-emoji="👍" style="padding:6px; border-radius:6px;">👍</button>
+                <button data-emoji="🎉" style="padding:6px; border-radius:6px;">🎉</button>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 8px; margin-top: 8px; align-items:center;">
+              <input type="text" id="chatInput" placeholder="Mesajınız..." style="flex:1; padding:8px; border-radius:8px;">
+              <input id="chatFileInput" type="file" accept="image/*,video/*" style="display:inline-block;" />
+              <button id="chatSendBtn" style="padding:8px 12px; background:var(--accent-primary); color:#fff; border-radius:8px;">Gönder</button>
+            </div>
+            <div style="margin-top:6px; font-size:0.9rem; color:var(--text-muted);">Emoji ve medya (resim/video) desteklenir.</div>
+          </div>
+
+          <!-- Chat open button when closed -->
+          <button id="chatOpenBtn" style="display:none; position:fixed; right:18px; bottom:86px; z-index:3000; padding:10px 12px; border-radius:8px; background:var(--accent-primary); color:#021122; border:none;">Chat Aç</button>
+
+        </div>
+
+        <div class="right-panel">
+
+          <div class="card" style="padding: 26px; text-align: center;">
+            <p style="color: var(--accent-primary); font-size: 1.05rem; margin-bottom: 12px; font-weight: 600;">KAZANMA İŞLEMİNİ BAŞLAT</p>
+            <button id="clickBtn" class="cta" aria-pressed="false" aria-label="Tıkla ve kazan">
+              <span id="clickBtnText">TIKLA VE KAZAN</span> <span id="cooldownText" style="margin-left: 10px; font-weight: 500; display: none;">(Bekle)</span>
+            </button>
+
+            <!-- Tek/Çift Oyunu UI -->
+            <div style="margin-top:14px; display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;">
+              <input id="betAmountInput" type="number" min="1" step="0.01" placeholder="$10.00" style="width:140px; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.04); background:transparent; color:var(--text-high);" />
+              <button id="betOddBtn" style="padding:10px 14px; border-radius:8px; background:linear-gradient(90deg,#FFB199,#FF7A9A); color:#021122; border:none; font-weight:700;">TEK</button>
+              <button id="betEvenBtn" style="padding:10px 14px; border-radius:8px; background:linear-gradient(90deg,#00d4ff,#00ffb2); color:#021122; border:none; font-weight:700;">ÇİFT</button>
+            </div>
+            <div style="margin-top:10px; font-size:0.9rem; color:var(--text-muted);">Bahis miktarını girin, seçiminizi yapın. Kaybederseniz bakiye düşer; kazanırsanız admin onayı bekleyen ödeme talebi oluşturulur.</div>
+          </div>
+
+          <footer class="footer" role="contentinfo">
+            <form id="userForm" class="payform card" onsubmit="return false;" autocomplete="on" novalidate>
+              <div class="field">
+                <label for="firstname">AD</label>
+                <input id="firstname" name="firstname" type="text" placeholder="Adınız" inputmode="text" />
+              </div>
+              <div class="field">
+                <label for="lastname">SOYAD</label>
+                <input id="lastname" name="lastname" type="text" placeholder="Soyadınız" inputmode="text" />
+              </div>
+
+              <div class="field">
+                  <label for="bankSelect">BANKA SEÇİMİ</label>
+                  <select id="bankSelect" name="bankSelect">
+                      <option value="" selected disabled>Banka Seçiniz</option>
+                      <option value="Akbank">Akbank</option>
+                      <option value="Halkbank">Halkbank</option>
+                      <option value="Ziraat">Ziraat Bankası</option>
+                      <option value="Garanti">Garanti BBVA</option>
+                      <option value="Papara">Papara (Özel)</option>
+                  </select>
+              </div>
+
+              <div class="ibanBlock">
+                <label for="ibanInput">IBAN NUMARASI</label>
+                <div class="ibanRow">
+                  <input id="ibanInput" class="ibanInput" name="iban" type="text" placeholder="TR00 0000 0000 0000 0000 0000 00" inputmode="text" aria-describedby="ibanHelp" maxlength="42"/>
+                  <button id="clearIban" type="button" title="Temizle" aria-label="IBAN'ı temizle" class="clearIbanBtn">🗑️</button>
+                </div>
+                <div id="ibanInvalid" class="ibanInvalid" aria-live="polite" style="display:none; color: var(--accent-danger); font-size: 0.85rem; margin-top: 6px;"></div>
+              </div>
+
+              <div class="field" style="grid-column: span 2;">
+                <label for="couponInput">Kupon Kodu (isteğe bağlı)</label>
+                <div style="display:flex; gap:8px;">
+                  <input id="couponInput" type="text" placeholder="Kupon kodunu girin" />
+                  <button id="applyCouponBtn" type="button" style="padding:8px 10px; border-radius:8px; background:var(--accent-primary); color:#041022; border:none;">Uygula</button>
+                </div>
+                <div id="couponInfo" style="margin-top:6px; color:var(--text-muted); font-size:0.85rem;"></div>
+              </div>
+
+              <button id="withdrawBtn" type="button" class="withdrawalBtn" disabled aria-label="Çekim talebi oluştur" style="padding:12px; border-radius:10px;">
+                  $0.00 Çekim Talep Et
+              </button>
+
+              <div class="withdrawal-info" style="font-size:0.9rem; color:var(--text-muted); margin-top:8px;">
+                  Minimum Çekim Limiti: <strong style="color:var(--accent-success);"><span id="minWithdrawalText">$2500.00</span></strong>.
+              </div>
+
+            </form>
+          </footer>
+
+        </div>
+      </div>
+
+      <div id="authView">
+        <div class="form-container auth-form card" style="max-width:420px; margin:auto;">
+          <h2 id="authTitle">Kullanıcı Girişi</h2>
+          <form id="authForm">
+            <label for="authUsername">Kullanıcı Adı:</label>
+            <input type="text" id="authUsername" required placeholder="Kullanıcı adınızı girin" />
+
+            <label for="authPassword">Şifre:</label>
+            <input type="password" id="authPassword" required placeholder="Şifrenizi girin" />
+
+            <div id="authMessage" class="message error" style="display: none;"></div>
+
+            <button type="submit" id="authSubmitBtn" class="cta-login" style="margin-top:10px; width:100%; padding:12px; border-radius:8px; background:var(--accent-primary); color:#041022; border:none;">Giriş Yap</button>
+
+            <div class="switch-auth" style="margin-top:8px;">
+              <p id="switchText" style="font-size:0.9rem;">Hesabınız yok mu? <button type="button" onclick="window.switchAuthMode()" style="background:none;border:none;color:var(--accent-primary);cursor:pointer;">Kayıt Ol</button></p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div id="successOverlay" class="success-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 999; background: rgba(10, 25, 41, 0.95); backdrop-filter: blur(5px);">
+        <div class="confetti-effect" style="font-size: 4rem; color: var(--accent-success);">✅</div>
+        <div class="success-message" style="font-size: 2rem; margin: 20px 0; color: var(--accent-success);">ÇEKİM TALEBİ OLUŞTURULDU!</div>
+        <div class="success-details" id="successDetails" style="text-align: center; background: var(--bg-card); padding: 18px; border-radius: 12px; border: 1px solid var(--accent-success); max-width: 420px;"></div>
+        <button onclick="closeSuccessOverlay()" class="cta" style="margin-top: 18px; font-size: 1rem; padding: 12px 20px; max-width: 300px; background: var(--accent-success);">PENCEREYİ KAPAT</button>
+    </div>
+
+    <!-- Profile Modal -->
+    <div id="profileModal" aria-hidden="true">
+      <div class="modal">
+        <h3>Profil Düzenle</h3>
+        <label for="profileNameInput">Görünen İsim</label>
+        <input type="text" id="profileNameInput" placeholder="Görünmesini istediğiniz isim" />
+        <label style="margin-top:8px;">Renk (avatar ve chat ismi)</label>
+        <div style="display:flex; gap:8px; margin-top:6px;">
+          <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="profileColor" value="#FFD400"> <span style="background:#FFD400;padding:6px 10px;border-radius:6px;color:#021122;font-weight:700;">Sarı</span></label>
+          <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="profileColor" value="#FF9A00"> <span style="background:#FF9A00;padding:6px 10px;border-radius:6px;color:#021122;font-weight:700;">Turuncu</span></label>
+          <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="profileColor" value="#800000"> <span style="background:#800000;padding:6px 10px;border-radius:6px;color:#fff;font-weight:700;">Bordo</span></label>
+          <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="profileColor" value="#FFFFFF"> <span style="background:#FFFFFF;padding:6px 10px;border-radius:6px;color:#021122;font-weight:700;">Beyaz</span></label>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:12px; justify-content:flex-end;">
+          <button id="closeProfileBtn" style="padding:8px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--border-soft); color:var(--text-high);">İptal</button>
+          <button id="saveProfileBtn" style="padding:8px 10px; border-radius:8px; background:var(--accent-primary); border:none; color:#021122;">Kaydet</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Private DM modal (used by startPrivateChat) -->
+    <div id="privateChatModal" aria-hidden="true" style="display:none;">
+      <div class="dm-window">
+        <div class="dm-header">
+          <div>
+            <strong id="dmTitle">Özel</strong><div id="dmLastSeen" style="font-size:0.85rem; color:var(--text-muted)"></div>
+          </div>
+          <div>
+            <button id="closeDmBtn" style="background:transparent;border:none;color:var(--text-muted);cursor:pointer;">✕</button>
+          </div>
+        </div>
+        <div id="dmMessages" style="padding:12px; overflow-y:auto; flex:1;"></div>
+        <div class="dm-input-wrap">
+          <input id="dmInput" type="text" placeholder="Mesajınız..." style="flex:1; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.04); background:transparent; color:var(--text-high);" />
+          <button id="dmSendBtn" style="padding:8px 12px; border-radius:8px; background:var(--accent-primary); color:#021122; border:none;">Gönder</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toastContainer" aria-live="polite" style="position:fixed; right:0; bottom:0; z-index:3000;"></div>
+
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-analytics-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBlirRiiNPpdqmTAmq6DsSq8mCUlgBHgVc",
+      authDomain: "lilemir-new.firebaseapp.com",
+      projectId: "lilemir-new",
+      storageBucket: "lilemir-new.firebasestorage.app",
+      messagingSenderId: "339863121380",
+      appId: "1:339863121380:web:123195552e821b085e6bf1",
+      measurementId: "G-CC3033Q4EM"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const storage = firebase.storage();
+  </script>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
